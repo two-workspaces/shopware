@@ -32,9 +32,9 @@
 
 ### Implementation Details
 
-**Sign in.** Wait for the first deploy to finish (the install takes two to four minutes; a page says so meanwhile), open the service's domain and go to `/admin`. The username is `admin` (`INSTALL_ADMIN_USERNAME`) and the password is `INSTALL_ADMIN_PASSWORD` from the Shopware service's **Variables** tab. Change it in the Administration afterwards: editing the variable later has no effect. The first-run wizard is skipped; the shop's language and currency come from `INSTALL_LOCALE` (`en-GB`) and `INSTALL_CURRENCY` (`EUR`), set before the first deploy.
+**Sign in.** Wait for the first deploy to finish (the install takes two to four minutes; a page says so meanwhile), open the service's domain and go to `/admin`. The username is `admin` (`INSTALL_ADMIN_USERNAME`) and the password is `INSTALL_ADMIN_PASSWORD` from the Shopware service's **Variables** tab. Change it in the Administration afterwards: editing the variable later has no effect. The first-run wizard is skipped; the shop's language and currency come from `INSTALL_LOCALE` (`en-GB`) and `INSTALL_CURRENCY` (`EUR`), set before the first deploy. The storefront starts as "Demostore" with no products: rename it under **Sales Channels > Storefront**.
 
-**Memory.** Shopware needs about MEMORY_TBD. The service shows a page instead of starting below 0.9 GB, so it doesn't run on the Free plan's 0.5 GB. On Hobby it costs roughly COST_TBD a month in memory, plus MariaDB.
+**Memory.** Measured on Railway: Shopware with its queue worker uses about 0.25–0.35 GB (0.36 GB at most during the install) and MariaDB about 0.17 GB, so each fits the 0.5 GB per-service limit of the Free plan. PHP serves two requests at a time at 0.5 GB and more on bigger limits. Below 0.45 GB the service shows a page instead of starting. Together they cost about $5 a month in memory.
 
 **Custom domain.** Add it to the Shopware service in Railway, then in the Administration open **Sales Channels > Storefront > Domains** and add `https://your-domain` with the language and currency. Set `APP_URL` to it as well and redeploy.
 
@@ -46,6 +46,7 @@
 
 Notes and limits:
 
+- Copilot and the other Shopware-hosted services in the Administration need a Shopware Account.
 - Search uses the database (no OpenSearch), which is fine for catalogues up to a few thousand products.
 - Sessions are kept in the container, so a redeploy signs everyone out; carts are kept in the database.
 - Back up the MariaDB database and the volume before updates: Railway volumes aren't a portable backup.
