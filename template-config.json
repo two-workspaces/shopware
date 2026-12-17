@@ -1,0 +1,153 @@
+{
+  "services": {
+    "dda7146f-4e51-4254-99da-0feb773d8b7b": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/shopware/main/icon.svg",
+      "name": "Shopware",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/api/_info/health-check",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/shopware",
+        "rootDirectory": null
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "8000",
+          "description": "Port FrankenPHP listens on; leave it at 8000.",
+          "isOptional": false
+        },
+        "APP_URL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "The shop's public address. Shopware builds links and the storefront's domain from it; for a custom domain, also add the domain to the sales channel in the Administration.",
+          "isOptional": false
+        },
+        "APP_SECRET": {
+          "defaultValue": "${{secret(64, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Signs the Administration's and the API's access tokens. Keep it secret; changing it signs everyone out.",
+          "isOptional": false
+        },
+        "INSTALL_ADMIN_USERNAME": {
+          "defaultValue": "admin",
+          "description": "Username of the first administrator, set at install only.",
+          "isOptional": false
+        },
+        "INSTALL_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Password of the first administrator (12+ characters), set at install only: change it in the Administration afterwards.",
+          "isOptional": false
+        },
+        "INSTALL_ADMIN_EMAIL": {
+          "defaultValue": "admin@example.com",
+          "description": "Email of the first administrator, set at install only. Use a real one to get password resets.",
+          "isOptional": false
+        },
+        "INSTALL_LOCALE": {
+          "defaultValue": "en-GB",
+          "description": "The shop's default language at install, like en-GB, en-US or de-DE. Set at install only.",
+          "isOptional": false
+        },
+        "INSTALL_CURRENCY": {
+          "defaultValue": "EUR",
+          "description": "The shop's default currency at install, like EUR, USD or GBP. Set at install only.",
+          "isOptional": false
+        },
+        "SHOPWARE_DB_HOST": {
+          "defaultValue": "${{MariaDB.RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "MariaDB host on the private network; leave as is.",
+          "isOptional": false
+        },
+        "SHOPWARE_DB_USER": {
+          "defaultValue": "${{MariaDB.MARIADB_USER}}",
+          "description": "Database user, wired to the bundled MariaDB; leave as is.",
+          "isOptional": false
+        },
+        "SHOPWARE_DB_PASSWORD": {
+          "defaultValue": "${{MariaDB.MARIADB_PASSWORD}}",
+          "description": "Database password, wired to the bundled MariaDB; leave as is.",
+          "isOptional": false
+        },
+        "SHOPWARE_DB_NAME": {
+          "defaultValue": "${{MariaDB.MARIADB_DATABASE}}",
+          "description": "Database name, wired to the bundled MariaDB; leave as is.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "The first boot installs Shopware and compiles the theme; this gives it time.",
+          "isOptional": false
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8000": {
+            "port": 8000
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "159957e2-a033-4e79-8361-b4020df5d358": {
+          "mountPath": "/data"
+        }
+      }
+    },
+    "c74d84a9-bdc2-4cff-9a15-e912a6c9c1c3": {
+      "icon": "https://raw.githubusercontent.com/docker-library/docs/master/mariadb/logo.png",
+      "name": "MariaDB",
+      "build": {},
+      "source": {
+        "image": "mariadb:11.4.14"
+      },
+      "deploy": {
+        "startCommand": "docker-entrypoint.sh mariadbd --datadir=/var/lib/mysql/data --innodb-buffer-pool-size=128M --max-connections=100 --max-allowed-packet=64M --key-buffer-size=8M --performance-schema=OFF",
+        "healthcheckPath": null,
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10,
+        "requiredMountPath": "/var/lib/mysql"
+      },
+      "volumeMounts": {
+        "a25cb884-f4bf-4f3f-8d6d-ce3036904520": {
+          "mountPath": "/var/lib/mysql"
+        }
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "variables": {
+        "MARIADB_DATABASE": {
+          "defaultValue": "shopware",
+          "description": "Database name.",
+          "isOptional": false
+        },
+        "MARIADB_USER": {
+          "defaultValue": "shopware",
+          "description": "Database user for Shopware.",
+          "isOptional": false
+        },
+        "MARIADB_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Generated database password.",
+          "isOptional": false
+        },
+        "MARIADB_ROOT_PASSWORD": {
+          "defaultValue": "${{secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}",
+          "description": "Generated database administrator password.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Time for MariaDB to shut down cleanly on redeploy.",
+          "isOptional": false
+        }
+      }
+    }
+  },
+  "buckets": {}
+}

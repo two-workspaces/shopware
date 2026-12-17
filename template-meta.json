@@ -1,0 +1,7 @@
+{
+  "name": "Shopware",
+  "short_name": "Shopware Server",
+  "description": "Open-source e-commerce shop: storefront, admin, checkout, MariaDB",
+  "category": "Other",
+  "image": "https://raw.githubusercontent.com/two-workspaces/shopware/main/icon.svg"
+}

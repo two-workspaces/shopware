@@ -1,0 +1,9 @@
+.git
+vendor
+var
+public/bundles
+public/theme
+public/media
+public/thumbnail
+public/sitemap
+node_modules

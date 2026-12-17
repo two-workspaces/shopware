@@ -1,0 +1,24 @@
+#!/bin/bash
+# railway-notice TITLE BODY
+# Writes a page that explains why Shopware isn't running and serves it on $PORT with
+# PHP's built-in server as www-data, which replaces this process: the deploy stays up
+# showing the page. (Run with & it is a killable placeholder, used while the database
+# starts and while Shopware installs.) Nothing on the volume or in the database is touched.
+set -u
+title=$1 body=$2
+footer=${NOTICE_FOOTER:-"Shopware was not started, and the database and the volume are untouched. Check the service's Variables and deploy logs on Railway, then redeploy."}
+echo "railway: $title. $body" | sed 's/<script>.*<\/script>//; s/<[^>]*>//g'
+mkdir -p /tmp/railway-notice
+cat >/tmp/railway-notice/index.html <<PAGE
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Shopware: ${title}</title>
+<body style="font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:4em auto;padding:0 1em">
+<h1>${title}</h1>
+<p>${body}</p>
+<p style="color:#666">${footer}</p>
+</body>
+PAGE
+chmod 755 /tmp/railway-notice
+chmod 644 /tmp/railway-notice/index.html
+exec setpriv --reuid=82 --regid=82 --clear-groups php -d display_errors=0 -d memory_limit=32M \
+	-S "0.0.0.0:${PORT:-8000}" -t /tmp/railway-notice /usr/local/share/railway/notice.php >/dev/null 2>&1

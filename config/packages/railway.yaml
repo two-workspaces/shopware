@@ -1,0 +1,13 @@
+# Railway: requests reach Shopware through Railway's edge, which terminates TLS and
+# connects from 100.64.0.0/10. Trusting that hop makes Shopware see https and the
+# visitor's address (the Caddyfile copies the edge's X-Real-IP into X-Forwarded-For),
+# so links, the sales channel domain and the login rate limits are right.
+framework:
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+
+# The container runs its own queue worker and scheduled tasks (railway/worker), so the
+# Administration doesn't have to stay open for mails, indexing and imports to happen.
+shopware:
+    admin_worker:
+        enable_admin_worker: false

@@ -1,0 +1,49 @@
+# Shopware's own Caddyfile from ghcr.io/shopware/docker-base, changed for Railway:
+# - listens on $PORT (8000 by default),
+# - Railway's edge puts the visitor's address in X-Real-IP and overwrites any value a
+#   client sent; it replaces X-Forwarded-For here, so Symfony (which trusts the edge hop,
+#   see config/packages/railway.yaml) sees the real visitor and a client can't fake one,
+# - no access log (Railway keeps the edge's request log).
+{
+	skip_install_trust
+	admin localhost:2019
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+:{$PORT:8000} {
+	root * /var/www/html/public
+	request_header X-Forwarded-For {http.request.header.X-Real-IP}
+
+	@staticDocuments {
+		file
+		path_regexp staticDocuments (?i)([.]svg$|^/(media|thumbnail)/.*[.]html$)
+	}
+	header @staticDocuments Content-Security-Policy "script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+	header -Server
+
+	encode zstd gzip
+
+	@theme path /theme/*
+	@phpRoute {
+		not path /theme/* /media/* /thumbnail/* /bundles/*
+		not file {path}
+	}
+
+	rewrite @phpRoute index.php
+
+	@frontController path index.php
+	php @frontController
+
+	handle @theme {
+		@theme_file file
+		handle @theme_file {
+			file_server
+		}
+		respond 410
+	}
+	file_server {
+		hide *.php
+	}
+}
