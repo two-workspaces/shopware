@@ -36,12 +36,13 @@ case "${PORT:-}" in
 '' | *[!0-9]*) export PORT=8000 ;;
 esac
 
-# Below this the PHP workers, the queue worker and the theme compiler get OOM-killed
-# mid-request, which looks like a broken shop rather than a small plan.
-floor=${SHOPWARE_MEMORY_FLOOR:-900000000}
+# Measured on Railway: Shopware with its queue worker peaks near 320 MB at 0.5 GB under
+# load (two PHP threads there). Below the Free plan's 0.5 GB, PHP requests and the theme
+# compiler get OOM-killed mid-request, which looks like a broken shop, not a small plan.
+floor=${SHOPWARE_MEMORY_FLOOR:-450000000}
 mem=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo max)
 if [ "$mem" != max ] && [ "$mem" -lt "$floor" ]; then
-	notice "Shopware needs more memory" "This service may use $((mem / 1000000)) MB, and Shopware needs at least $((floor / 1000000)) MB: its PHP workers, the queue worker and the theme compiler would be killed mid-request. Raise the service's memory limit (Settings, Resource limits; the Free plan's 0.5 GB is too small for Shopware) and redeploy. (<code>SHOPWARE_MEMORY_FLOOR</code> changes this check.)"
+	notice "Shopware needs more memory" "This service may use $((mem / 1000000)) MB, and Shopware needs at least $((floor / 1000000)) MB: its PHP requests, the queue worker and the theme compiler would be killed mid-request. Raise the service's memory limit to 0.5 GB or more (Settings, Resource limits) and redeploy. (<code>SHOPWARE_MEMORY_FLOOR</code> changes this check.)"
 fi
 
 if [ -n "${RAILWAY_ENVIRONMENT:-}" ] && [ "${VOLUME_CHECK:-true}" != false ] \
