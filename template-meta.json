@@ -4,5 +4,6 @@
   "description": "Open-source e-commerce shop: storefront, admin, checkout, MariaDB",
   "category": "Other",
   "image": "https://raw.githubusercontent.com/two-workspaces/shopware/main/icon.svg",
-  "id": "b4c130e4-ad67-4202-ae4e-05163676e254"
+  "id": "b4c130e4-ad67-4202-ae4e-05163676e254",
+  "published": true
 }
