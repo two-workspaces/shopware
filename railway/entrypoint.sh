@@ -111,7 +111,32 @@ for i in $(seq 100000); do
 	if [ "$i" -lt 60 ]; then sleep 5; else sleep 30; fi
 done
 
-if [ "$out" = empty ]; then
+read -r state marked <<<"$out"
+
+# An install that was begun here and never finished: a redeploy or a restart cut it short,
+# or it failed. Shopware's installer can't carry on from a half-made database (it stops at
+# the first table that already exists), so the tables are dropped and the install starts
+# over. The shop opens only after an install has finished, so nothing of the owner's is in
+# there; db.php checks that again and drops nothing from a shop with products, customers or
+# orders. The same state without the marker was not begun here, so it is left alone unless
+# the owner asks.
+reset_unfinished() {
+	if ! dropped=$(php /usr/local/share/railway/db.php reset 2>&1); then
+		notice "The unfinished install was not cleared" "The database <code>$(esc "$SHOPWARE_DB_NAME")</code> holds a Shopware install that never finished, but nothing was deleted because $(esc "$dropped"). If that is a shop you imported, drop the table <code>railway_install_unfinished</code> from the database (and remove <b>SHOPWARE_RESET_UNFINISHED_INSTALL</b> if you set it), then redeploy. If none of it is needed, empty the database yourself and redeploy."
+	fi
+	log "an earlier install did not finish: dropped its $dropped tables to start over"
+	state=empty
+}
+if [ "$state" != installed ] && [ "$marked" = marked ]; then
+	reset_unfinished
+elif [ "$state" = unfinished ]; then
+	if [ "${SHOPWARE_RESET_UNFINISHED_INSTALL:-}" != true ]; then
+		notice "The database holds an unfinished install" "The database <code>$(esc "$SHOPWARE_DB_NAME")</code> has tables in it but no finished Shopware install (no administrator or no sales channel), and this service did not begin one there, so it was left as it is. If it is a first install that was cut short, set the service variable <b>SHOPWARE_RESET_UNFINISHED_INSTALL</b> to <code>true</code> and redeploy: every table in that database is deleted and Shopware installs again. Remove the variable afterwards."
+	fi
+	reset_unfinished
+fi
+
+if [ "$state" = empty ]; then
 	# The deployment helper gives the first administrator INSTALL_ADMIN_PASSWORD, and
 	# Shopware's published default "shopware" without it.
 	pass=${INSTALL_ADMIN_PASSWORD:-}
@@ -131,6 +156,12 @@ if [ "$out" = empty ]; then
 		notice "Fix INSTALL_CURRENCY" "The service variable <b>INSTALL_CURRENCY</b> (<code>$(esc "${INSTALL_CURRENCY:-}")</code>) must be a three-letter currency code like <code>EUR</code>, <code>USD</code> or <code>GBP</code>. Set it and redeploy."
 	fi
 	export SALES_CHANNEL_URL=${SALES_CHANNEL_URL:-$APP_URL}
+	# Marks the database before the first table is made, so a later boot can tell an
+	# install that was cut short from a database it must not touch.
+	if ! out=$(php /usr/local/share/railway/db.php begin 2>&1); then
+		notice "The database could not be written to" "MariaDB at <code>$(esc "$SHOPWARE_DB_HOST")</code> answered: <code>$(esc "$out")</code>. The database user needs all rights on <code>$(esc "$SHOPWARE_DB_NAME")</code>. Fix that and redeploy."
+	fi
+	marked=marked
 	log "first boot: installing Shopware into an empty database"
 	placeholder "Installing Shopware" "Shopware is installing its database and compiling the storefront theme. On a first deploy this takes two to four minutes."
 else
@@ -146,6 +177,10 @@ if ! (cd "$app" && as_www php vendor/bin/shopware-deployment-helper run --skip-a
 	notice "Shopware could not be installed or updated" "Shopware's deployment helper stopped: <code>$(esc "$(grep -v '^\s*$' "$helper_log" | tail -n 4)")</code>. The deploy logs have the details. Fix the cause and redeploy."
 fi
 grep -v '^\s*$' "$helper_log" | grep -v -E '^\s*[0-9]+/[0-9]+ \[' | tail -n 40
+# The install finished: from here on the database is a shop and is never cleared.
+if [ "$marked" = marked ] && ! out=$(php /usr/local/share/railway/db.php finish 2>&1); then
+	notice "Shopware could not be installed or updated" "Shopware installed, but the database refused the last step: <code>$(esc "$out")</code>. Redeploy the service."
+fi
 
 # Never open a shop whose administrator still signs in with Shopware's published default.
 if ! weak=$(php /usr/local/share/railway/db.php default 2>&1); then
